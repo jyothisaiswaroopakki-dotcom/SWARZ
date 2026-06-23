@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SWARZ • Pro Trading Terminal</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05070d;
+  --bg-2:#0a0e1a;
+  --panel:#0d1322;
+  --panel-2:#121a2e;
+  --line:rgba(120,160,255,.08);
+  --line-2:rgba(120,160,255,.18);
+  --grid:rgba(120,160,255,.04);
+  --text:#e7ecf5;
+  --text-2:#7e8aa3;
+  --text-3:#3f4c66;
+  --acc:#7c5cff;
+  --acc-2:#22d3ee;
+  --bull:#19f5a4;
+  --bear:#ff3b6b;
+  --gold:#ffc857;
+  --shadow:0 30px 60px -20px rgba(0,0,0,.7);
+  --display:'Space Grotesk',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{
+  font-family:var(--display);background:var(--bg);color:var(--text);
+  display:flex;flex-direction:column;
+  background-image:
+    radial-gradient(900px 500px at 8% -10%, rgba(124,92,255,.18), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(34,211,238,.10), transparent 60%),
+    linear-gradient(180deg,#05070d 0%, #04060c 100%);
+}
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(120,160,255,.15);border-radius:6px;}
+::-webkit-scrollbar-thumb:hover{background:rgba(120,160,255,.3);}
+
+/* ================== HEADER ================== */
+.hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 26px;height:64px;flex-shrink:0;
+  background:linear-gradient(180deg,rgba(10,14,26,.95) 0%,rgba(10,14,26,.6) 100%);
+  border-bottom:1px solid var(--line);
+  backdrop-filter:blur(18px);position:relative;z-index:5;
+}
+.hdr::after{
+  content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(124,92,255,.5),rgba(34,211,238,.5),transparent);
+}
+.brand{display:flex;align-items:center;gap:14px;}
+.brand-mark{
+  width:36px;height:36px;border-radius:10px;
+  background:conic-gradient(from 220deg at 50% 50%, var(--acc), var(--acc-2), var(--bull), var(--acc));
+  display:flex;align-items:center;justify-content:center;
+  position:relative;box-shadow:0 8px 24px -4px rgba(124,92,255,.5);
+}
+.brand-mark::after{
+  content:'';position:absolute;inset:2px;border-radius:8px;background:#070a14;
+}
+.brand-mark svg{position:relative;z-index:1;width:18px;height:18px;}
+.brand-name{
+  font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:8px;
+  background:linear-gradient(90deg,#fff,#cdd6e6);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.brand-tag{
+  font-family:var(--mono);font-size:9px;letter-spacing:3px;color:var(--text-3);
+  text-transform:uppercase;margin-top:2px;
+}
+.hdr-meta{display:flex;align-items:center;gap:14px;}
+.acct{
+  display:none;align-items:center;gap:14px;
+  padding:7px 14px 7px 8px;border-radius:12px;
+  background:rgba(20,26,46,.7);border:1px solid var(--line-2);
+}
+.acct-avatar{
+  width:30px;height:30px;border-radius:8px;
+  background:linear-gradient(135deg,var(--acc),var(--acc-2));
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-weight:700;font-size:12px;color:#0b0f1c;
+}
+.acct-info{display:flex;flex-direction:column;gap:2px;}
+.acct-id{font-family:var(--mono);font-size:11px;color:var(--text-2);font-weight:600;}
+.acct-bal{font-family:var(--mono);font-size:14px;color:var(--text);font-weight:700;letter-spacing:.5px;}
+.acct-type{
+  font-family:var(--mono);font-size:9px;font-weight:700;padding:3px 8px;
+  border-radius:4px;letter-spacing:1.5px;
+}
+.acct-type.demo{background:rgba(25,245,164,.12);color:var(--bull);border:1px solid rgba(25,245,164,.3);}
+.acct-type.real{background:rgba(255,59,107,.12);color:var(--bear);border:1px solid rgba(255,59,107,.3);}
+
+.conn{
+  display:flex;align-items:center;gap:9px;padding:8px 14px;border-radius:10px;
+  background:rgba(20,26,46,.7);border:1px solid var(--line-2);
+  font-family:var(--mono);font-size:10px;letter-spacing:2px;font-weight:700;
+  color:var(--text-3);
+}
+.conn-dot{width:8px;height:8px;border-radius:50%;background:var(--text-3);}
+.conn.live{color:var(--bull);border-color:rgba(25,245,164,.35);background:rgba(25,245,164,.06);}
+.conn.live .conn-dot{background:var(--bull);box-shadow:0 0 12px var(--bull);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* ================== LAYOUT ================== */
+.body{display:flex;flex:1;min-height:0;overflow:hidden;}
+
+/* ================== SIDEBAR ================== */
+.side{
+  width:300px;flex-shrink:0;
+  background:linear-gradient(180deg,rgba(13,19,34,.6) 0%,rgba(8,11,20,.6) 100%);
+  border-right:1px solid var(--line);
+  display:flex;flex-direction:column;backdrop-filter:blur(12px);
+}
+.side-scroll{flex:1;overflow-y:auto;padding:22px 20px;}
+.group{
+  margin-bottom:22px;padding:16px;border-radius:14px;
+  background:rgba(13,19,34,.5);border:1px solid var(--line);
+}
+.group-hdr{
+  display:flex;align-items:center;gap:8px;margin-bottom:14px;
+}
+.group-icon{
+  width:22px;height:22px;border-radius:6px;
+  background:linear-gradient(135deg,rgba(124,92,255,.2),rgba(34,211,238,.15));
+  border:1px solid var(--line-2);
+  display:flex;align-items:center;justify-content:center;color:var(--acc-2);
+}
+.group-icon svg{width:11px;height:11px;}
+.group-title{
+  font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:2.5px;
+  color:var(--text-2);text-transform:uppercase;
+}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}
+.field:last-child{margin-bottom:0;}
+.field label{
+  font-family:var(--mono);font-size:9px;font-weight:600;color:var(--text-3);
+  letter-spacing:1.5px;text-transform:uppercase;
+}
+.field input,.field select{
+  background:rgba(5,7,13,.7);border:1px solid var(--line-2);
+  color:var(--text);padding:11px 12px;
+  font-family:var(--mono);font-size:13px;font-weight:600;
+  border-radius:9px;outline:none;width:100%;
+  transition:all .2s;
+}
+.field input:focus,.field select:focus{
+  border-color:var(--acc);
+  box-shadow:0 0 0 3px rgba(124,92,255,.15);
+  background:rgba(5,7,13,.95);
+}
+.field input:disabled,.field select:disabled{opacity:.35;cursor:not-allowed;}
+.field select option,.field select optgroup{background:#0d1322;color:var(--text);}
+.hint{font-family:var(--mono);font-size:9px;color:var(--text-3);letter-spacing:.5px;margin-top:2px;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+/* BUTTONS */
+.btn{
+  width:100%;padding:12px;border:none;border-radius:10px;
+  font-family:var(--display);font-size:13px;font-weight:700;
+  cursor:pointer;transition:all .2s;letter-spacing:1.2px;text-transform:uppercase;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn:disabled{opacity:.3;cursor:not-allowed;transform:none!important;box-shadow:none!important;}
+.btn-connect{
+  background:rgba(124,92,255,.1);border:1px solid rgba(124,92,255,.35);
+  color:#cdb9ff;
+}
+.btn-connect:hover:not(:disabled){
+  background:rgba(124,92,255,.18);border-color:var(--acc);
+  box-shadow:0 0 24px rgba(124,92,255,.25);
+}
+.btn-start{
+  background:linear-gradient(135deg,var(--bull),#10c786);
+  color:#04140c;font-weight:800;
+  box-shadow:0 8px 22px -8px rgba(25,245,164,.6);
+}
+.btn-start:hover:not(:disabled){
+  transform:translateY(-1px);
+  box-shadow:0 12px 30px -6px rgba(25,245,164,.7);
+}
+.btn-stop{
+  background:rgba(255,59,107,.12);border:1px solid rgba(255,59,107,.4);
+  color:var(--bear);
+}
+.btn-stop:hover:not(:disabled){
+  background:rgba(255,59,107,.22);
+  box-shadow:0 0 22px rgba(255,59,107,.25);
+}
+.side-foot{
+  padding:18px 20px;border-top:1px solid var(--line);
+  display:flex;flex-direction:column;gap:10px;
+  background:rgba(5,7,13,.6);
+}
+
+/* ================== MAIN ================== */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative;}
+.main::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:48px 48px;
+  mask-image:radial-gradient(ellipse at center, black 0%, transparent 75%);
+  opacity:.5;
+}
+
+/* STATS */
+.stats{
+  display:grid;grid-template-columns:repeat(5,1fr);
+  flex-shrink:0;border-bottom:1px solid var(--line);
+  position:relative;z-index:1;
+  background:rgba(8,11,20,.7);backdrop-filter:blur(8px);
+}
+.stat{
+  padding:18px 22px;border-right:1px solid var(--line);
+  display:flex;flex-direction:column;gap:6px;
+  position:relative;overflow:hidden;
+}
+.stat:last-child{border-right:none;}
+.stat::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:transparent;transition:background .4s;
+}
+.stat.glow-up::before{background:linear-gradient(90deg,transparent,var(--bull),transparent);}
+.stat.glow-dn::before{background:linear-gradient(90deg,transparent,var(--bear),transparent);}
+.stat-row{display:flex;align-items:center;gap:8px;}
+.stat-icon{
+  width:18px;height:18px;border-radius:5px;
+  background:rgba(124,92,255,.12);border:1px solid var(--line-2);
+  display:flex;align-items:center;justify-content:center;color:var(--acc-2);
+}
+.stat-icon svg{width:9px;height:9px;}
+.stat-lbl{
+  font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:2px;
+  color:var(--text-3);text-transform:uppercase;
+}
+.stat-val{
+  font-family:var(--mono);font-size:26px;font-weight:700;color:var(--text);
+  line-height:1.1;letter-spacing:-.5px;transition:color .3s;
+}
+.stat-val.up{color:var(--bull);}
+.stat-val.dn{color:var(--bear);}
+.stat-val.gold{color:var(--gold);}
+.stat-val.cyan{color:var(--acc-2);}
+.stat-sub{font-family:var(--mono);font-size:10px;color:var(--text-3);font-weight:500;letter-spacing:.5px;}
+
+/* CANDLE STRIP */
+.cstrip{
+  display:flex;align-items:center;gap:18px;flex-shrink:0;
+  padding:12px 22px;border-bottom:1px solid var(--line);
+  background:rgba(8,11,20,.7);backdrop-filter:blur(8px);
+  font-family:var(--mono);position:relative;z-index:1;
+}
+.cstrip-grp{display:flex;align-items:center;gap:10px;}
+.cstrip-lbl{
+  font-size:9px;letter-spacing:2px;color:var(--text-3);
+  text-transform:uppercase;font-weight:700;
+}
+.candle-pill{
+  display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:8px;
+  border:1px solid var(--line-2);background:rgba(13,19,34,.7);transition:all .4s;
+  font-size:12px;font-weight:700;color:var(--text-2);
+}
+.candle-pill.bull{
+  border-color:rgba(25,245,164,.4);background:rgba(25,245,164,.08);color:var(--bull);
+  box-shadow:0 0 14px rgba(25,245,164,.12);
+}
+.candle-pill.bear{
+  border-color:rgba(255,59,107,.4);background:rgba(255,59,107,.08);color:var(--bear);
+  box-shadow:0 0 14px rgba(255,59,107,.12);
+}
+.cdot{width:8px;height:8px;border-radius:2px;background:var(--text-3);transition:all .4s;}
+.candle-pill.bull .cdot{background:var(--bull);box-shadow:0 0 10px var(--bull);}
+.candle-pill.bear .cdot{background:var(--bear);box-shadow:0 0 10px var(--bear);}
+.cstrip-div{width:1px;height:20px;background:var(--line-2);}
+.cstrip-val{font-size:12px;font-weight:700;color:var(--text);letter-spacing:.5px;}
+.cstrip-val.cy{color:var(--acc-2);}
+.cstrip-val.bull-c{color:var(--bull);}
+.cstrip-val.bear-c{color:var(--bear);}
+
+/* SL BAR */
+.slbar{
+  display:none;align-items:center;gap:14px;flex-shrink:0;
+  padding:10px 22px;border-bottom:1px solid var(--line);
+  background:rgba(8,11,20,.5);font-family:var(--mono);position:relative;z-index:1;
+}
+.slbar-lbl{color:var(--text-3);font-size:9px;letter-spacing:2px;text-transform:uppercase;white-space:nowrap;font-weight:700;}
+.sltrack{flex:1;height:5px;background:rgba(255,255,255,.05);border-radius:5px;overflow:hidden;position:relative;}
+.slfill{height:100%;width:0;background:var(--bull);border-radius:5px;transition:width .5s,background .3s;box-shadow:0 0 12px currentColor;}
+.slnum{color:var(--text-2);white-space:nowrap;min-width:120px;text-align:right;font-weight:700;font-size:11px;}
+
+/* LOG */
+.log-hdr{
+  display:grid;grid-template-columns:90px 70px 90px 80px 100px 1fr;
+  padding:10px 22px;border-bottom:1px solid var(--line);
+  background:rgba(8,11,20,.85);flex-shrink:0;position:relative;z-index:1;
+}
+.log-hdr span{
+  font-family:var(--mono);font-size:9px;letter-spacing:2.5px;
+  color:var(--text-3);text-transform:uppercase;font-weight:700;
+}
+.log-body{flex:1;overflow-y:auto;position:relative;z-index:1;}
+.log-row{
+  display:grid;grid-template-columns:90px 70px 90px 80px 100px 1fr;
+  padding:12px 22px;font-family:var(--mono);font-size:12px;
+  border-bottom:1px solid rgba(120,160,255,.04);
+  align-items:center;transition:background .15s;animation:slideIn .3s ease;
+}
+@keyframes slideIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:translateX(0)}}
+.log-row:hover{background:rgba(124,92,255,.04);}
+.r-time{color:var(--text-3);font-size:11px;}
+.r-dir{font-weight:700;font-size:12px;letter-spacing:.5px;display:flex;align-items:center;gap:6px;}
+.r-dir.call{color:var(--bull);}
+.r-dir.put{color:var(--bear);}
+.r-dir::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;}
+.r-stake{color:var(--gold);font-weight:700;}
+.r-res{font-weight:800;font-size:12px;letter-spacing:1px;}
+.r-res.win{color:var(--bull);}
+.r-res.loss{color:var(--bear);}
+.r-res.open{color:var(--text-2);animation:pulse 1.5s infinite;}
+.r-pnl{font-weight:700;font-family:var(--mono);}
+.r-pnl.pos{color:var(--bull);}
+.r-pnl.neg{color:var(--bear);}
+.r-note{color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;}
+
+.info-row{
+  padding:7px 22px;font-family:var(--mono);font-size:10.5px;
+  color:var(--text-3);border-bottom:1px solid rgba(120,160,255,.025);
+  animation:slideIn .25s ease;letter-spacing:.3px;
+}
+.info-row.ok{color:var(--bull);}
+.info-row.warn{color:var(--gold);}
+.info-row.err{color:var(--bear);}
+
+/* STATUS */
+.sbar{
+  padding:10px 22px;border-top:1px solid var(--line);
+  background:rgba(8,11,20,.85);flex-shrink:0;
+  display:flex;align-items:center;gap:10px;
+  font-family:var(--mono);font-size:11px;color:var(--text-2);
+  transition:color .3s;font-weight:600;letter-spacing:.5px;position:relative;z-index:1;
+}
+.spulse{width:7px;height:7px;border-radius:50%;background:var(--text-3);flex-shrink:0;transition:all .3s;}
+.sbar.active{color:var(--bull);}
+.sbar.active .spulse{background:var(--bull);box-shadow:0 0 12px var(--bull);animation:pulse 1.5s infinite;}
+.sbar.err{color:var(--bear);}
+.sbar.err .spulse{background:var(--bear);box-shadow:0 0 12px var(--bear);}
+.sbar.warn{color:var(--gold);}
+.sbar.warn .spulse{background:var(--gold);box-shadow:0 0 12px var(--gold);}
+
+/* EMPTY */
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:60px 40px;}
+.empty-mark{
+  width:90px;height:90px;border-radius:24px;
+  background:linear-gradient(135deg,rgba(124,92,255,.12),rgba(34,211,238,.06));
+  border:1px solid var(--line-2);
+  display:flex;align-items:center;justify-content:center;
+  position:relative;
+}
+.empty-mark::after{
+  content:'';position:absolute;inset:-1px;border-radius:24px;
+  background:linear-gradient(135deg,var(--acc),var(--acc-2));
+  opacity:.15;z-index:-1;filter:blur(20px);
+}
+.empty-mark svg{width:36px;height:36px;color:var(--acc-2);}
+.empty-title{font-family:var(--display);font-size:16px;font-weight:700;color:var(--text);letter-spacing:4px;}
+.empty-txt{font-family:var(--mono);font-size:11px;color:var(--text-3);letter-spacing:1.5px;text-transform:uppercase;}
+
+/* MOBILE */
+@media (max-width: 980px){
+  .side{width:260px;}
+  .stats{grid-template-columns:repeat(3,1fr);}
+  .stat:nth-child(n+4){border-top:1px solid var(--line);}
+  .log-hdr,.log-row{grid-template-columns:70px 60px 70px 70px 90px 1fr;font-size:11px;}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"></polyline><polyline points="14 7 21 7 21 14"></polyline></svg>
+    </div>
+    <div>
+      <div class="brand-name">SWARZ</div>
+      <div class="brand-tag">Pro Trading Terminal</div>
+    </div>
+  </div>
+  <div class="hdr-meta">
+    <div class="acct" id="acctBadge">
+      <div class="acct-avatar" id="acctAvatar">D</div>
+      <div class="acct-info">
+        <span class="acct-id" id="acctId">—</span>
+        <span class="acct-bal" id="acctBal">—</span>
+      </div>
+      <span class="acct-type demo" id="acctType">DEMO</span>
+    </div>
+    <div class="conn" id="connPill">
+      <div class="conn-dot"></div><span id="connTxt">OFFLINE</span>
+    </div>
+  </div>
+</header>
+
+<div class="body">
+
+  <!-- SIDEBAR -->
+  <aside class="side">
+    <div class="side-scroll">
+
+      <div class="group">
+        <div class="group-hdr">
+          <div class="group-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12" y2="20"/></svg></div>
+          <div class="group-title">Connection</div>
+        </div>
+        <div class="field">
+          <label>API Token</label>
+          <input type="password" id="apiToken" placeholder="Enter Deriv PAT token…"/>
+          <div class="hint">developers.deriv.com → API Tokens</div>
+        </div>
+        <div class="field">
+          <label>App ID</label>
+          <input type="text" id="appId" value="336hSpscoprWGKA3YlRwj"/>
+        </div>
+        <button class="btn btn-connect" id="connectBtn" onclick="doConnect()">⚡ Connect</button>
+      </div>
+
+      <div class="group">
+        <div class="group-hdr">
+          <div class="group-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+          <div class="group-title">Asset</div>
+        </div>
+        <div class="field">
+          <label>Symbol</label>
+          <select id="assetSel"><option value="">— Connect first —</option></select>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-hdr">
+          <div class="group-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+          <div class="group-title">Strategy</div>
+        </div>
+        <div class="field">
+          <label>Base Stake (USD)</label>
+          <input type="number" id="baseStake" value="1.20" step="0.01" min="0.35"/>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>Multiplier</label>
+            <input type="number" id="multiplier" value="2" step="0.1" min="1.1"/>
+          </div>
+          <div class="field">
+            <label>Max Steps</label>
+            <input type="number" id="maxSteps" value="5" min="1" max="20"/>
+          </div>
+        </div>
+        <div class="field">
+          <label>Expiry (Minutes)</label>
+          <input type="number" id="expiry" value="1" min="1" max="60"/>
+        </div>
+        <div class="field">
+          <label>On Loss Behavior</label>
+          <select id="onLoss">
+            <option value="reverse" selected>Reverse direction (martingale)</option>
+            <option value="follow">Follow next candle</option>
+          </select>
+          <div class="hint">Reverse: flip CALL↔PUT after a loss</div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-hdr">
+          <div class="group-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div>
+          <div class="group-title">Risk Control</div>
+        </div>
+        <div class="field">
+          <label>Daily Stop Loss (USD)</label>
+          <input type="number" id="stopLoss" value="10.00" step="0.01" min="0"/>
+          <div class="hint">Set 0 to disable</div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="side-foot">
+      <button class="btn btn-start" id="startBtn" onclick="startBot()" disabled>▶ Start Bot</button>
+      <button class="btn btn-stop" id="stopBtn" onclick="stopBot()" disabled style="display:none">■ Stop Bot</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- STATS -->
+    <div class="stats">
+      <div class="stat" id="s-pnl">
+        <div class="stat-row">
+          <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+          <div class="stat-lbl">Daily P&L</div>
+        </div>
+        <div class="stat-val" id="vPnl">$0.00</div>
+      </div>
+      <div class="stat">
+        <div class="stat-row">
+          <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div class="stat-lbl">Wins</div>
+        </div>
+        <div class="stat-val up" id="vWins">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-row">
+          <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
+          <div class="stat-lbl">Losses</div>
+        </div>
+        <div class="stat-val dn" id="vLoss">0</div>
+      </div>
+      <div class="stat">
+        <div class="stat-row">
+          <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+          <div class="stat-lbl">Current Stake</div>
+        </div>
+        <div class="stat-val gold" id="vStake">—</div>
+        <div class="stat-sub" id="vStep">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-row">
+          <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+          <div class="stat-lbl">Win Rate</div>
+        </div>
+        <div class="stat-val cyan" id="vRate">—</div>
+      </div>
+    </div>
+
+    <!-- CANDLE STRIP -->
+    <div class="cstrip">
+      <div class="cstrip-grp">
+        <span class="cstrip-lbl">Last Candle</span>
+        <div class="candle-pill" id="cpill">
+          <div class="cdot"></div>
+          <span id="ctxt">Waiting…</span>
+        </div>
+      </div>
+      <div class="cstrip-div"></div>
+      <div class="cstrip-grp">
+        <span class="cstrip-lbl">Next Trade</span>
+        <span class="cstrip-val" id="cnext">—</span>
+      </div>
+      <div class="cstrip-div"></div>
+      <div class="cstrip-grp">
+        <span class="cstrip-lbl">Symbol</span>
+        <span class="cstrip-val cy" id="csym">—</span>
+      </div>
+      <div class="cstrip-div"></div>
+      <div class="cstrip-grp">
+        <span class="cstrip-lbl">Mode</span>
+        <span class="cstrip-val" id="cmode">FOLLOW</span>
+      </div>
+    </div>
+
+    <!-- SL BAR -->
+    <div class="slbar" id="slbar">
+      <span class="slbar-lbl">Daily Drawdown</span>
+      <div class="sltrack"><div class="slfill" id="slfill"></div></div>
+      <span class="slnum" id="slnum">$0 / $0</span>
+    </div>
+
+    <!-- LOG HEADER -->
+    <div class="log-hdr">
+      <span>Time</span><span>Dir</span><span>Stake</span>
+      <span>Result</span><span>Profit</span><span>Note</span>
+    </div>
+
+    <!-- LOG BODY -->
+    <div class="log-body" id="logBody">
+      <div class="empty">
+        <div class="empty-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"></polyline><polyline points="14 7 21 7 21 14"></polyline></svg>
+        </div>
+        <div class="empty-title">SWARZ TERMINAL</div>
+        <div class="empty-txt">Connect your account · Configure strategy · Start bot</div>
+      </div>
+    </div>
+
+    <!-- STATUS -->
+    <div class="sbar" id="sbar">
+      <div class="spulse"></div>
+      <span id="stxt">Idle — enter token and connect</span>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const S={ws:null,authorized:false,running:false,balance:0,currency:'USD',cfg:{},currentStake:0,martStep:0,lastDir:null,lastCandleDir:null,lastTradeDir:null,lastResult:null,lastPredictedResult:null,pendingTrade:false,pendingDir:null,openContracts:new Map(),pendingRow:null,dailyPnL:0,wins:0,losses:0,dailyStopped:false,today:new Date().toDateString(),reqId:1,tradeTimer:null,pendingBoundarySec:0,pendingGran:60,nextTargetMs:0,firedTargets:new Set(),queuedDir:null};
+const ts=()=>new Date().toTimeString().slice(0,8);
+function clearEmpty(){const e=document.getElementById('logBody').querySelector('.empty');if(e)e.remove();}
+function addInfo(msg,type=''){clearEmpty();const el=document.createElement('div');el.className='info-row'+(type?' '+type:'');el.textContent=`[${ts()}] ${msg}`;document.getElementById('logBody').insertBefore(el,document.getElementById('logBody').firstChild);}
+function addTradeRow(dir,stake,result,profit,note){clearEmpty();const el=document.createElement('div');el.className='log-row';const dc=dir==='CALL'?'call':'put';const rc=result==='WIN'?'win':result==='LOSS'?'loss':'open';const pc=profit===null?'':profit>=0?'pos':'neg';const ps=profit===null?'LIVE…':(profit>=0?'+$':'-$')+Math.abs(profit).toFixed(2);el.innerHTML=`<span class="r-time">${ts()}</span><span class="r-dir ${dc}">${dir}</span><span class="r-stake">$${parseFloat(stake).toFixed(2)}</span><span class="r-res ${rc}">${result}</span><span class="r-pnl ${pc}">${ps}</span><span class="r-note">${note||''}</span>`;document.getElementById('logBody').insertBefore(el,document.getElementById('logBody').firstChild);return el;}
+function setConn(on){const p=document.getElementById('connPill');p.className='conn'+(on?' live':'');document.getElementById('connTxt').textContent=on?'LIVE':'OFFLINE';}
+function setStatus(txt,type=''){document.getElementById('sbar').className='sbar '+type;document.getElementById('stxt').textContent=txt;}
+function updateStats(){
+  const pnl=S.dailyPnL;const el=document.getElementById('vPnl');
+  el.textContent=(pnl>=0?'+$':'-$')+Math.abs(pnl).toFixed(2);
+  el.className='stat-val '+(pnl>0?'up':pnl<0?'dn':'');
+  document.getElementById('s-pnl').className='stat'+(pnl>0?' glow-up':pnl<0?' glow-dn':'');
+  document.getElementById('vWins').textContent=S.wins;
+  document.getElementById('vLoss').textContent=S.losses;
+  const tot=S.wins+S.losses;document.getElementById('vRate').textContent=tot>0?Math.round(S.wins/tot*100)+'%':'—';
+  if(S.running){document.getElementById('vStake').textContent='$'+S.currentStake.toFixed(2);document.getElementById('vStep').textContent=S.martStep===0?'Base step':'Martingale step '+S.martStep;}
+  const sl=parseFloat(document.getElementById('stopLoss').value)||0;
+  if(sl>0&&S.running){
+    document.getElementById('slbar').style.display='flex';
+    const lost=Math.min(Math.abs(Math.min(S.dailyPnL,0)),sl);const pct=(lost/sl)*100;
+    const fill=document.getElementById('slfill');fill.style.width=pct+'%';
+    fill.style.background=pct<50?'var(--bull)':pct<80?'var(--gold)':'var(--bear)';
+    document.getElementById('slnum').textContent=`$${lost.toFixed(2)} / $${sl.toFixed(2)}`;
+  }else document.getElementById('slbar').style.display='none';
+}
+function setCandlePill(dir){const p=document.getElementById('cpill');p.className='candle-pill'+(dir==='CALL'?' bull':dir==='PUT'?' bear':'');document.getElementById('ctxt').textContent=dir==='CALL'?'▲ Bullish':dir==='PUT'?'▼ Bearish':'Waiting…';}
+function setNextTradeUI(dir){
+  const el=document.getElementById('cnext');
+  el.textContent=dir+' $'+S.currentStake.toFixed(2);
+  el.className='cstrip-val '+(dir==='CALL'?'bull-c':'bear-c');
+}
+function lockUI(on){['apiToken','appId','assetSel','baseStake','multiplier','maxSteps','expiry','stopLoss','onLoss'].forEach(id=>{document.getElementById(id).disabled=on;});}
+
+/* ========== STRATEGY: decide next direction ==========
+   - First trade or after a WIN  → follow last closed candle direction.
+   - After a LOSS (mode=reverse) → flip the previous trade's direction.
+   - After a LOSS (mode=follow)  → follow last closed candle direction.
+*/
+function decideDirection(candleDir){
+  // After predicted LOSS + reverse mode: flip direction
+  if(S.lastPredictedResult==="LOSS"&&S.cfg.onLoss==="reverse"){return candleDir==="CALL"?"PUT":"CALL";}return candleDir;
+}
+
+function doConnect(){
+  const token=document.getElementById('apiToken').value.trim();
+  const appId=document.getElementById('appId').value.trim();
+  if(!token){addInfo('Enter your API token first.','err');return;}
+  if(S.ws){try{S.ws.close();}catch(e){}}
+  document.getElementById('connectBtn').disabled=true;
+  document.getElementById('connectBtn').textContent='Connecting…';
+  addInfo('Connecting via local proxy…');
+  S.ws=new WebSocket(`ws://localhost:3000/proxy?app_id=${encodeURIComponent(appId)}`);
+  S.ws.onopen=()=>{};
+  S.ws.onmessage=e=>{try{handleMsg(JSON.parse(e.data));}catch(ex){console.error(ex);}};
+  S.ws.onerror=()=>{addInfo('Cannot reach server. Make sure node server.js is running.','err');resetConnBtn();};
+  S.ws.onclose=()=>{setConn(false);document.getElementById('acctBadge').style.display='none';S.authorized=false;if(S.running)stopBot();resetConnBtn();};
+}
+function resetConnBtn(){const b=document.getElementById('connectBtn');b.disabled=false;b.textContent='⚡ Connect';}
+function send(obj){if(S.ws&&S.ws.readyState===WebSocket.OPEN){obj.req_id=S.reqId++;S.ws.send(JSON.stringify(obj));}}
+function handleMsg(d){
+  if(d.type==='proxy_connected'){addInfo('Proxy connected. Authorizing…');send({authorize:document.getElementById('apiToken').value.trim()});return;}
+  if(d.type==='proxy_disconnected')return;
+  if(d.error){addInfo('Error: '+d.error.message,'err');if(d.msg_type==='authorize')resetConnBtn();if(d.msg_type==='buy')S.pendingTrade=false;return;}
+  switch(d.msg_type){
+    case 'authorize':onAuth(d.authorize);break;
+    case 'active_symbols':onSymbols(d.active_symbols);break;
+    case 'ohlc':onOHLC(d.ohlc);break;
+    case 'candles':onCandlesInit(d.candles);break;
+    case 'history':if(d.candles)onCandlesInit(d.candles);break;
+    case 'proposal':onProposal(d.proposal,d.req_id);break;
+    case 'buy':onBuy(d.buy);break;
+    case 'proposal_open_contract':onPOC(d.proposal_open_contract);break;
+  }
+}
+function onAuth(a){
+  S.authorized=true;S.balance=a.balance;S.currency=a.currency;
+  setConn(true);resetConnBtn();
+  const badge=document.getElementById('acctBadge');badge.style.display='flex';
+  document.getElementById('acctId').textContent=a.loginid;
+  document.getElementById('acctBal').textContent=parseFloat(a.balance).toFixed(2)+' '+a.currency;
+  document.getElementById('acctType').textContent=a.is_virtual?'DEMO':'REAL';
+  document.getElementById('acctType').className='acct-type '+(a.is_virtual?'demo':'real');
+  document.getElementById('acctAvatar').textContent=(a.loginid||'D').charAt(0).toUpperCase();
+  document.getElementById('startBtn').disabled=false;
+  setStatus('Connected — select asset and start bot','');
+  addInfo('Authorized: '+a.loginid+' | '+parseFloat(a.balance).toFixed(2)+' '+a.currency,'ok');
+  send({active_symbols:'brief'});
+}
+function onSymbols(symbols){
+  const sel=document.getElementById('assetSel');sel.innerHTML='';
+  const cats={};
+  symbols.forEach(s=>{
+    const name=s.display_name||s.underlying_symbol_name||s.symbol_name||s.name||s.symbol||'';
+    const cat=s.market_display_name||s.submarket_display_name||s.market||s.submarket||s.group||'Other';
+    const sym=s.symbol||s.underlying_symbol||s.symbol_id||s.underlying||'';
+    if(!sym||!name)return;
+    if(!cats[cat])cats[cat]=[];
+    cats[cat].push({sym,name});
+  });
+  const priority=['volatility','synthetic','forex','crypto','commodity'];
+  Object.keys(cats).sort((a,b)=>{
+    const al=a.toLowerCase();const bl=b.toLowerCase();
+    const ai=priority.findIndex(p=>al.includes(p));
+    const bi=priority.findIndex(p=>bl.includes(p));
+    return (ai===-1?99:ai)-(bi===-1?99:bi);
+  }).forEach(cat=>{
+    if(!cats[cat].length)return;
+    const g=document.createElement('optgroup');g.label=cat;
+    cats[cat].forEach(({sym,name})=>{
+      const o=document.createElement('option');o.value=sym;o.textContent=name;
+      if(sym==='R_100'||sym==='1HZ100V'||name.includes('Volatility 100 (1s)'))o.selected=true;
+      g.appendChild(o);
+    });
+    sel.appendChild(g);
+  });
+  addInfo(symbols.length+' assets loaded.','ok');
+}
+function subscribeCandles(){
+  const sym=document.getElementById('assetSel').value;
+  document.getElementById('csym').textContent=sym;
+  addInfo('Waiting for next minute candle close…');
+  setStatus('Running — waiting for next candle close…','active');
+  S.firedTargets=new Set();
+  S.nextTargetMs=Math.ceil((Date.now()+1)/60000)*60000;
+  scheduleNext();
+}
+
+function scheduleNext(){
+  if(!S.running) return;
+  // Use a fast polling loop (every 200ms) to fire exactly at :00
+  if(S.pollTimer) clearInterval(S.pollTimer);
+  S.pollTimer=setInterval(()=>{
+    if(!S.running){clearInterval(S.pollTimer);S.pollTimer=null;return;}
+    const now=Date.now();
+    const targetMs=S.nextTargetMs;
+    // Fire when we are within 150ms of the boundary or just past it (up to 500ms)
+    if(now>=targetMs-150 && now<=targetMs+500){
+      if(S.firedTargets.has(targetMs)) return;
+      S.firedTargets.add(targetMs);
+      S.nextTargetMs+=60000;
+      if(!S.dailyStopped){
+        fetchClosedCandle(targetMs);
+      }
+    } else if(now>targetMs+500){
+      // We missed this boundary (browser tab was suspended) — skip to next
+      addInfo('Missed boundary at '+new Date(targetMs).toLocaleTimeString()+', advancing to next','warn');
+      S.nextTargetMs=Math.ceil((now+1)/60000)*60000;
+    }
+  }, 200);
+}
+
+function fetchClosedCandle(boundaryMs){
+  const sym=document.getElementById('assetSel').value;
+  const gran=60;
+  const boundarySec=Math.floor(boundaryMs/1000);
+  S.pendingBoundarySec=boundarySec;
+  S.pendingGran=gran;
+  send({ticks_history:sym,adjust_start_time:1,count:3,end:boundarySec,style:'candles',granularity:gran});
+}
+
+function onCandlesInit(candles){
+  if(!S.running||!candles||!candles.length) return;
+  const target=S.pendingBoundarySec-S.pendingGran;
+  let candle=candles.find(c=>c.epoch===target);
+  if(!candle) candle=candles[candles.length-2]||candles[candles.length-1];
+  if(!candle){addInfo('Candle not found.','warn');return;}
+  const candleDir=parseFloat(candle.close)>parseFloat(candle.open)?'CALL':'PUT';
+  S.lastCandleDir=candleDir;
+  setCandlePill(candleDir);
+  // === Candle-based martingale (instant, independent of API result) ===
+  // If we placed a trade for the minute that just closed, decide WIN/LOSS
+  // by comparing predicted direction vs actual candle direction.
+  if(S.lastTradeDir){
+    const predictedWin=(candleDir===S.lastTradeDir);
+    if(predictedWin){
+      S.martStep=0;
+      S.currentStake=S.cfg.baseStake;
+      S.lastPredictedResult='WIN';addInfo('Predicted WIN (candle '+candleDir+' = bet '+S.lastTradeDir+') → reset $'+S.currentStake.toFixed(2),'ok');
+    } else {
+      if(S.martStep<S.cfg.maxSteps){S.martStep++;S.currentStake=parseFloat((S.currentStake*S.cfg.multiplier).toFixed(2));}
+      else{S.martStep=0;S.currentStake=S.cfg.baseStake;}
+      S.lastPredictedResult='LOSS';addInfo('Predicted LOSS (candle '+candleDir+' ≠ bet '+S.lastTradeDir+') → step '+(S.martStep===0?'RESET':S.martStep)+' $'+S.currentStake.toFixed(2),'warn');
+    }
+  }
+  // Decide actual trade direction based on last (predicted) result + on-loss mode
+  const dir=decideDirection(candleDir);
+  S.lastDir=dir;
+  document.getElementById('cmode').textContent=(S.lastPredictedResult==='LOSS'&&S.cfg.onLoss==='reverse')?'REVERSE':'FOLLOW';
+  setNextTradeUI(dir);
+  addInfo('Candle '+(candleDir==='CALL'?'▲ Bullish':'▼ Bearish')+' O:'+parseFloat(candle.open).toFixed(3)+' C:'+parseFloat(candle.close).toFixed(3)+' → '+dir+' $'+S.currentStake.toFixed(2));
+  if(S.pendingTrade){
+    S.queuedDir=dir;
+    addInfo('BUY in flight — queued '+dir,'warn');
+  } else {
+    placeTrade(dir);
+  }
+}
+
+function scheduleNextTrade(){}
+function waitForNextBoundary(){}
+function fetchCandleAndTrade(){}
+function onOHLC(ohlc){}
+
+function placeTrade(dir){
+  if(S.dailyStopped||!S.running)return;
+  const sl=parseFloat(document.getElementById('stopLoss').value)||0;
+  if(sl>0&&S.dailyPnL<=-sl){triggerSL();return;}
+  S.pendingTrade=true;
+  const sym=document.getElementById('assetSel').value;
+  const expiry=parseInt(document.getElementById('expiry').value)||1;
+  const isForex=sym.startsWith('frx')||sym.includes('/');
+  const ct=isForex?(dir==='CALL'?'CALLE':'PUTE'):dir;
+  S.pendingDir=dir;
+  S.lastTradeDir=dir; // record immediately for next-minute candle comparison
+  send({proposal:1,amount:S.currentStake,basis:'stake',contract_type:ct,currency:S.currency,duration:expiry,duration_unit:'m',underlying_symbol:sym});
+  setStatus('Running — getting proposal for '+dir+'…','active');
+}
+function onProposal(proposal,reqId){
+  if(!proposal||!proposal.id){
+    addInfo('Proposal failed — skipping trade.','err');
+    S.pendingTrade=false;return;
+  }
+  addInfo('Proposal received → buying '+S.pendingDir+' at $'+S.currentStake.toFixed(2));
+  send({buy:proposal.id,price:proposal.ask_price});
+  setStatus('Running — '+S.pendingDir+' $'+S.currentStake.toFixed(2)+' placed…','active');
+}
+function onBuy(buy){
+  if(!buy||!buy.contract_id){S.pendingTrade=false;return;}
+  S.pendingTrade=false;
+  if(buy.balance_after!==undefined){S.balance=buy.balance_after;document.getElementById('acctBal').textContent=parseFloat(S.balance).toFixed(2)+' '+S.currency;}
+  const dir=S.pendingDir||S.lastDir||'CALL';
+  const stake=buy.buy_price||S.currentStake;
+  const row=addTradeRow(dir,stake,'OPEN',null,'#'+buy.contract_id);
+  S.openContracts.set(String(buy.contract_id),{row,stake,dir});
+  send({proposal_open_contract:1,contract_id:buy.contract_id,subscribe:1});
+}
+function onPOC(poc){
+  if(!poc||!poc.contract_id)return;
+  if(!poc.is_sold)return;
+  const cid=String(poc.contract_id);
+  const tracked=S.openContracts.get(cid);
+  if(!tracked)return;
+  S.openContracts.delete(cid);
+  if(tracked.row&&tracked.row.parentNode)tracked.row.parentNode.removeChild(tracked.row);
+  const profit=parseFloat(poc.profit);
+  const won=profit>=0;
+  S.dailyPnL+=profit;
+  const dir=tracked.dir;
+  // Track for next-direction decision
+  
+  S.lastResult=won?'WIN':'LOSS';
+  // NOTE: stake/martingale is NOT updated here anymore.
+  // It's driven purely by candle comparison in onCandlesInit at :00.
+  if(won){
+    S.wins++;
+    addTradeRow(dir,tracked.stake,'WIN',profit,'API result (logged only)');
+    setStatus('WIN! +$'+profit.toFixed(2),'active');
+  } else {
+    S.losses++;
+    addTradeRow(dir,tracked.stake,'LOSS',profit,'API result (logged only)');
+    setStatus('LOSS -$'+Math.abs(profit).toFixed(2),'active');
+  }
+  if(poc.balance_after!==undefined){
+    S.balance=poc.balance_after;
+    document.getElementById('acctBal').textContent=parseFloat(S.balance).toFixed(2)+' '+S.currency;
+  }
+  updateStats();
+  const sl=parseFloat(document.getElementById('stopLoss').value)||0;
+  if(sl>0&&S.dailyPnL<=-sl){triggerSL();return;}
+  if(S.running&&!S.dailyStopped&&S.queuedDir){
+    const qd=S.queuedDir;
+    S.queuedDir=null;
+    addInfo('Firing queued trade → '+qd+' $'+S.currentStake.toFixed(2));
+    placeTrade(qd);
+  }
+}
+function triggerSL(){S.dailyStopped=true;addInfo('🛑 Daily stop loss hit — $'+Math.abs(S.dailyPnL).toFixed(2)+' lost. Halted for today.','err');setStatus('HALTED — Daily stop loss reached','err');stopBot(true);}
+function startBot(){
+  if(!S.authorized){addInfo('Not connected.','err');return;}
+  const asset=document.getElementById('assetSel').value;
+  if(!asset){addInfo('Select an asset.','err');return;}
+  const today=new Date().toDateString();
+  if(today!==S.today){S.today=today;S.dailyPnL=0;S.wins=0;S.losses=0;S.dailyStopped=false;}
+  if(S.dailyStopped){addInfo('Daily stop was hit. Come back tomorrow.','err');return;}
+  S.cfg={
+    baseStake:parseFloat(document.getElementById('baseStake').value)||1.20,
+    multiplier:parseFloat(document.getElementById('multiplier').value)||2,
+    maxSteps:parseInt(document.getElementById('maxSteps').value)||5,
+    expiry:parseInt(document.getElementById('expiry').value)||1,
+    stopLoss:parseFloat(document.getElementById('stopLoss').value)||0,
+    onLoss:document.getElementById('onLoss').value||'reverse'
+  };
+  S.currentStake=S.cfg.baseStake;S.martStep=0;S.lastTradeDir=null;S.lastResult=null;
+  S.pendingTrade=false;S.openContractId=null;S.running=true;
+  document.getElementById('startBtn').style.display='none';
+  document.getElementById('stopBtn').style.display='flex';
+  document.getElementById('stopBtn').disabled=false;
+  lockUI(true);
+  document.getElementById('vStake').textContent='$'+S.currentStake.toFixed(2);
+  document.getElementById('vStep').textContent='Base step';
+  document.getElementById('cmode').textContent=(S.lastPredictedResult==='LOSS'&&S.cfg.onLoss==='reverse')?'REVERSE':'FOLLOW';
+  updateStats();
+  addInfo('Bot started | '+asset+' | Base $'+S.cfg.baseStake+' | ×'+S.cfg.multiplier+' | '+S.cfg.maxSteps+' steps | '+S.cfg.expiry+'m | SL $'+S.cfg.stopLoss+' | OnLoss='+S.cfg.onLoss,'ok');
+  subscribeCandles();
+  setStatus('Running — waiting for candle to close…','active');
+}
+function stopBot(silent=false){
+  S.running=false;S.pendingTrade=false;S.queuedDir=null;
+  if(S.tradeTimer){clearTimeout(S.tradeTimer);S.tradeTimer=null;}if(S.pollTimer){clearInterval(S.pollTimer);S.pollTimer=null;}
+  S.openContracts.clear();S.firedTargets=new Set();
+  S.lastTradeDir=null;S.lastResult=null;
+  document.getElementById('startBtn').style.display='flex';
+  document.getElementById('startBtn').disabled=false;
+  document.getElementById('stopBtn').style.display='none';
+  lockUI(false);
+  document.getElementById('cnext').textContent='—';
+  document.getElementById('cnext').className='cstrip-val';
+  document.getElementById('csym').textContent='—';
+  document.getElementById('cmode').textContent='—';
+  document.getElementById('vStake').textContent='—';
+  document.getElementById('vStep').textContent='—';
+  document.getElementById('slbar').style.display='none';
+  setCandlePill(null);
+  if(!silent){setStatus('Stopped','');addInfo('Bot stopped.');}
+}
+</script>
+</body>
+</html>
